@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  localmind:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: localmind
+    ports:
+      - "5000:5000"
+    environment:
+      # Optional: Configure for external AI service
+      # Uncomment and set these if you want to use Fireworks AI or similar
+      # - DOBBY_API_KEY=${DOBBY_API_KEY}
+      # - DOBBY_API_URL=${DOBBY_API_URL:-https://api.fireworks.ai/inference/v1}
+      
+      # Node environment
+      - NODE_ENV=production
+    restart: unless-stopped
+    
+    # Resource limits for Black Box deployment
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    
+    # Read-only root filesystem for security
+    # Note: Application uses browser storage, not container filesystem
+    read_only: true
+    tmpfs:
+      - /tmp
+
+# Optional: For future features like encrypted sync
+# networks:
+#   localmind-network:
+#     driver: bridge
+
+# Optional: For persistent logs or exports
+# volumes:
+#   localmind-data:
